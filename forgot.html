@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recover Password - Stackly</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            width: 1000px;
+            max-width: 95%;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .illustration {
+            flex: 1.2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .illustration img {
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .form-side {
+            flex: 1;
+            background: #1e3c72;
+            padding: 60px 40px;
+            color: white;
+            text-align: center;
+        }
+
+        h2 {
+            font-weight: 300;
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+        }
+
+        .logo-box {
+            background: white;
+            color: #1e3c72;
+            display: inline-block;
+            padding: 8px 30px;
+            border-radius: 50px;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        .instruction-text {
+            font-size: 0.85rem;
+            margin-bottom: 25px;
+        }
+
+        .input-group input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 12px 0;
+            color: white;
+            outline: none;
+            font-size: 1rem;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background-color: #4facfe;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        .btn-submit:hover {
+            background-color: #00f2fe;
+        }
+
+        .footer-text {
+            margin-top: 25px;
+            font-size: 0.85rem;
+            line-height: 1.8;
+        }
+
+        .footer-text a {
+            color: #ffcc00;
+            text-decoration: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <div class="illustration">
+            <img src="https://img.freepik.com/free-vector/forgot-password-concept-illustration_114360-1123.jpg"
+                alt="Recovery">
+        </div>
+
+        <div class="form-side">
+            <h2>RECOVER</h2>
+            <div class="logo-box">STACKLY</div>
+
+            <p class="instruction-text">
+                Enter to register alternate email/mobile
+            </p>
+
+            <div class="input-group">
+                <input type="text" id="recoverInput" placeholder="Email or Mobile Number">
+            </div>
+            <button class="btn-submit" onclick="sendLink()">Submit</button>
+            <div class="footer-text">
+                <p><a href="login.html">Back to Login</a></p>
+                <p> <a href="recover.html" style="color: #4facfe;">Register Here</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function sendLink() {
+
+            const input = document.getElementById('recoverInput').value.trim().toLowerCase();
+
+            if (!input) {
+                alert("Enter Email or Mobile");
+                return;
+            }
+
+            let users = JSON.parse(localStorage.getItem('users')) || [];
+
+            if (users.length === 0) {
+                alert("No users found! Please signup first.");
+                return;
+            }
+
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            const phonePattern = /^[0-9]{10}$/;
+
+            let type = "";
+
+            if (input.includes("@")) {
+                if (!emailPattern.test(input)) {
+                    alert("Invalid email format!");
+                    return;
+                }
+                type = "email";
+            } else {
+                if (!phonePattern.test(input)) {
+                    alert("Invalid mobile number!");
+                    return;
+                }
+                type = "mobile";
+            }
+
+            // ✅ FIND USER
+            let userIndex = users.findIndex(u =>
+                u.email === input ||
+                u.mobile === input ||
+                (Array.isArray(u.alternates) && u.alternates.includes(input))
+            );
+
+            // ❌ ADD AS ALTERNATE
+            if (userIndex === -1) {
+
+                let currentUser = JSON.parse(localStorage.getItem('currentUser'));
+
+                if (!currentUser) {
+                    alert("Please login first to add alternate!");
+                    return;
+                }
+
+                userIndex = users.findIndex(u =>
+                    u.email === currentUser.email ||
+                    u.mobile === currentUser.mobile
+                );
+
+                if (userIndex === -1) {
+                    alert("Session error!");
+                    return;
+                }
+
+                if (!users[userIndex].alternates) {
+                    users[userIndex].alternates = [];
+                }
+
+                if (
+                    users[userIndex].alternates.includes(input) ||
+                    users[userIndex].email === input ||
+                    users[userIndex].mobile === input
+                ) {
+                    alert("Already exists!");
+                    return;
+                }
+
+                users[userIndex].alternates.push(input);
+
+                localStorage.setItem('users', JSON.stringify(users));
+
+                alert("Alternate " + type + " added successfully ✅");
+
+                return;
+            }
+
+            // ✅ RECOVERY FLOW
+            const user = users[userIndex];
+
+            localStorage.setItem('resetUser', JSON.stringify(user));
+
+            const otp = Math.floor(1000 + Math.random() * 9000);
+            localStorage.setItem('resetOtp', otp);
+
+            alert("OTP sent: " + otp);
+
+            window.location.href = "recover.html";
+        }
+    </script>
+</body>
+
+</html>
